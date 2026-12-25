@@ -1,0 +1,6 @@
+{
+  "appId": "kr.pickle.momcheck",
+  "appName": "임산부 성분 검사기",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}

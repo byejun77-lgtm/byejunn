@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>임산부 성분 검사기</title>
+<style>
+  :root {
+    --ground: #F6F7F9;
+    --card: #FFFFFF;
+    --fill: #F1F3F5;
+    --text: #111214;
+    --quiet: #666B73;
+    --faint: #9AA0A8;
+    --key: #111214;
+    --on-key: #FFFFFF;
+    --safe: #059669;
+    --safe-bg: rgb(16 185 129 / .12);
+    --warn: #B45309;
+    --warn-bg: rgb(245 158 11 / .14);
+    --avoid: #DC2626;
+    --avoid-bg: rgb(220 38 38 / .11);
+    --info: #2563EB;
+    --info-bg: rgb(37 99 235 / .10);
+    --line: rgb(17 18 20 / .08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #101114;
+      --card: #1B1D22;
+      --fill: rgb(255 255 255 / .07);
+      --text: #F4F5F7;
+      --quiet: #B0B6C2;
+      --faint: #7E8490;
+      --key: #F4F5F7;
+      --on-key: #111214;
+      --safe: #34D399;
+      --safe-bg: rgb(52 211 153 / .15);
+      --warn: #FBBF24;
+      --warn-bg: rgb(251 191 36 / .15);
+      --avoid: #F87171;
+      --avoid-bg: rgb(248 113 113 / .16);
+      --info: #60A5FA;
+      --info-bg: rgb(96 165 250 / .16);
+      --line: rgb(255 255 255 / .10);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--ground);
+    color: var(--text);
+    font-family: Pretendard, system-ui, -apple-system, sans-serif;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 16px 16px calc(36px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .topbar .sub {
+    margin-top: 3px;
+    font-size: 13px;
+    color: var(--quiet);
+  }
+  .card {
+    background: var(--card);
+    border-radius: 20px;
+    padding: 16px;
+    min-width: 0;
+  }
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    background: var(--fill);
+    padding: 4px;
+    border-radius: 14px;
+  }
+  .tab {
+    min-height: 40px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--quiet);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .tab.active {
+    background: var(--key);
+    color: var(--on-key);
+  }
+  .pane { display: none; }
+  .pane.active { display: flex; flex-direction: column; gap: 12px; }
+
+  textarea {
+    width: 100%;
+    min-height: 104px;
+    border: none;
+    border-radius: 14px;
+    background: var(--fill);
+    color: var(--text);
+    padding: 13px 14px;
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.5;
+    resize: vertical;
+    outline: none;
+  }
+  textarea:focus { box-shadow: 0 0 0 2px var(--key); }
+  textarea::placeholder { color: var(--faint); }
+
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  button {
+    font: inherit;
+    border: none;
+    border-radius: 12px;
+    min-height: 44px;
+    padding: 0 14px;
+    background: var(--fill);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  button:active { transform: scale(.97); }
+  button.primary {
+    background: var(--key);
+    color: var(--on-key);
+    flex: 1;
+    font-weight: 700;
+  }
+
+  .chip-row {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-top: 10px;
+    padding-bottom: 2px;
+  }
+  .chip-row::-webkit-scrollbar { display: none; }
+  .chip {
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .verdict-box {
+    border-radius: 16px;
+    padding: 14px 15px;
+    background: var(--fill);
+  }
+  .verdict-box.safe { background: var(--safe-bg); }
+  .verdict-box.warn { background: var(--warn-bg); }
+  .verdict-box.avoid { background: var(--avoid-bg); }
+  .verdict-title {
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .verdict-box.safe .verdict-title { color: var(--safe); }
+  .verdict-box.warn .verdict-title { color: var(--warn); }
+  .verdict-box.avoid .verdict-title { color: var(--avoid); }
+  .verdict-desc {
+    margin-top: 4px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .stat {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 10px 8px;
+    text-align: center;
+  }
+  .stat .num { font-size: 20px; font-weight: 800; }
+  .stat .lbl { font-size: 11px; color: var(--quiet); margin-top: 2px; }
+  .stat.avoid .num { color: var(--avoid); }
+  .stat.warn .num { color: var(--warn); }
+  .stat.safe .num { color: var(--safe); }
+
+  .item-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .ing-item {
+    background: var(--fill);
+    border-radius: 14px;
+    padding: 12px 13px;
+  }
+  .ing-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .ing-name { font-size: 14.5px; font-weight: 700; }
+  .badge {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .badge.safe { background: var(--safe-bg); color: var(--safe); }
+  .badge.warn { background: var(--warn-bg); color: var(--warn); }
+  .badge.avoid { background: var(--avoid-bg); color: var(--avoid); }
+  .badge.info { background: var(--info-bg); color: var(--info); }
+  .ing-desc {
+    margin-top: 5px;
+    font-size: 12.5px;
+    color: var(--quiet);
+    line-height: 1.45;
+  }
+  .ing-src {
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--faint);
+  }
+
+  .search-in {
+    width: 100%;
+    min-height: 44px;
+    border: none;
+    border-radius: 12px;
+    background: var(--fill);
+    color: var(--text);
+    padding: 0 14px;
+    font: inherit;
+    font-size: 14px;
+    outline: none;
+  }
+  .search-in:focus { box-shadow: 0 0 0 2px var(--key); }
+
+  .log-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--fill);
+    border-radius: 14px;
+    padding: 11px 13px;
+  }
+  .log-item .name { font-size: 14px; font-weight: 700; }
+  .log-item .note { font-size: 12px; color: var(--quiet); margin-top: 2px; }
+  .del-btn {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 12px;
+    background: var(--avoid-bg);
+    color: var(--avoid);
+  }
+  .add-row {
+    display: flex;
+    gap: 8px;
+  }
+  .add-row input {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    border: none;
+    border-radius: 12px;
+    background: var(--fill);
+    color: var(--text);
+    padding: 0 12px;
+    font: inherit;
+    font-size: 14px;
+    outline: none;
+  }
+  .prompt-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    border-radius: 14px;
+    background: var(--info-bg);
+    color: var(--info);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .footer {
+    text-align: center;
+    font-size: 11.5px;
+    color: var(--faint);
+    line-height: 1.45;
+    padding: 4px 8px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <h1>임산부 성분 검사기</h1>
+    <div class="sub">영양제·유산균 전성분 붙여넣기로 피할 성분 즉시 확인</div>
+  </header>
+
+  <div class="tabs" id="mainTabs">
+    <button type="button" class="tab active" data-tab="check">성분 검사</button>
+    <button type="button" class="tab" data-tab="dict">성분 사전</button>
+    <button type="button" class="tab" data-tab="log">복용함</button>
+  </div>
+
+  <!-- 성분 검사 탭 -->
+  <div class="pane active" id="pane-check">
+    <section class="card">
+      <textarea id="ingInput" placeholder="뒷면 원재료·성분을 그대로 붙여넣어 주세요.&#10;예: 이소말트, 자일리톨, 프로폴리스추출물분말, L. reuteri DSM 17938"></textarea>
+      <div class="btn-row">
+        <button type="button" id="clearBtn">지우기</button>
+        <button type="button" class="primary" id="analyzeBtn">검사하기</button>
+      </div>
+      <div class="chip-row">
+        <button type="button" class="chip" data-preset="prodentis">예시 · 프로덴티스</button>
+        <button type="button" class="chip" data-preset="oratics">예시 · 오라틱스 CMU</button>
+        <button type="button" class="chip" data-preset="propolis">예시 · 프로폴리스 유산균</button>
+        <button type="button" class="chip" data-preset="gastrus">예시 · 가스트러스</button>
+      </div>
+    </section>
+
+    <section class="card" id="resultCard" style="display:none;">
+      <div class="verdict-box" id="verdictBox">
+        <div class="verdict-title" id="verdictTitle">-</div>
+        <div class="verdict-desc" id="verdictDesc">-</div>
+        <div class="stat-row">
+          <div class="stat avoid"><div class="num" id="cntAvoid">0</div><div class="lbl">피하기</div></div>
+          <div class="stat warn"><div class="num" id="cntWarn">0</div><div class="lbl">주의·확인</div></div>
+          <div class="stat safe"><div class="num" id="cntSafe">0</div><div class="lbl">무난</div></div>
+        </div>
+      </div>
+      <div class="item-list" id="resultList"></div>
+    </section>
+
+    <a class="prompt-link" href="prompt:뒷면 성분표 사진 찍어 올릴 테니 임산부가 먹어도 되는지 검사해 줘">📸 사진으로 성분표 검사 요청하기</a>
+  </div>
+
+  <!-- 성분 사전 탭 -->
+  <div class="pane" id="pane-dict">
+    <section class="card">
+      <input class="search-in" id="dictSearch" type="text" placeholder="성분명 검색 (예: 프로폴리스, 오라틱스, 아연, 엽산)">
+      <div class="chip-row" id="dictFilter">
+        <button type="button" class="chip active" data-lvl="all">전체</button>
+        <button type="button" class="chip" data-lvl="avoid">피하기</button>
+        <button type="button" class="chip" data-lvl="warn">주의·확인</button>
+        <button type="button" class="chip" data-lvl="safe">무난</button>
+      </div>
+      <div class="item-list" id="dictList"></div>
+    </section>
+  </div>
+
+  <!-- 복용함 탭 -->
+  <div class="pane" id="pane-log">
+    <section class="card">
+      <div style="font-size:15px;font-weight:700;margin-bottom:4px;">현재 먹는 영양제 기록</div>
+      <div style="font-size:12.5px;color:var(--quiet);margin-bottom:10px;">중복 성분(아연·비타민A·엽산 등) 확인할 때 쓰려고 저장해 둬요.</div>
+      <form class="add-row" id="logForm">
+        <input id="logName" type="text" placeholder="제품명 (예: 프로덴티스 민트)">
+        <button type="submit" class="primary" style="flex:0 0 auto;">추가</button>
+      </form>
+      <div class="item-list" id="logList" style="margin-top:12px;"></div>
+    </section>
+  </div>
+
+  <div class="footer">
+    식약처·MedlinePlus·NIH·원료사 공개 자료를 바탕으로 한 참고용 도구입니다.<br>
+    실제 복용 여부는 제품 라벨을 지참해 담당 산부인과와 상의하세요.
+  </div>
+</div>
+
+<script>
+(function() {
+  const DB = [
+    { name: "프로폴리스추출물", keys: ["프로폴리스", "propolis"], level: "avoid", badge: "피하기 권장",
+      desc: "임신 중 안전성을 입증할 임상 근거가 부족해 섭취를 피하는 쪽이 안전해요.", src: "MedlinePlus · Drugs.com · Cleveland Clinic" },
+    { name: "Weissella cibaria CMU (오라틱스)", keys: ["weissella", "cibaria", "cmu", "오라틱스"], level: "avoid", badge: "피하기 권장",
+      desc: "식약처 개별인정형 주의사항에 임산부·수유부 섭취 회피 문구가 명시돼 있어요.", src: "식약처 식품안전나라" },
+    { name: "Bifidobacterium breve B-3 (비피더스 체지방 유산균)", keys: ["breve b-3", "b-3", "b3", "비피도박테리움 브레베", "브레베"], level: "avoid", badge: "피하기 권장",
+      desc: "식약처 개별인정형(제2023-2호) 주의사항에 '영·유아, 어린이, 임산부 및 수유부는 섭취를 피할 것'이 명시돼 있어요.", src: "식약처 식품안전나라" },
+    { name: "레티놀 / 고용량 비타민A", keys: ["레티놀", "retinol", "palmitate", "비타민a", "vitamin a"], level: "avoid", badge: "용량 주의·회피",
+      desc: "고용량 동물성 비타민A(레티놀)는 기형 위험이 있어 상한 섭취량 확인이 꼭 필요해요. 베타카로틴 형태가 안전해요.", src: "NIH · 보건복지부" },
+    { name: "감초추출물", keys: ["감초", "licorice"], level: "avoid", badge: "피하기 권장",
+      desc: "다량 섭취 시 혈압 상승 및 조산 위험 관련 보고가 있어 피하는 편이 좋아요.", src: "NIH · MedlinePlus" },
+    { name: "홍삼 / 인삼", keys: ["홍삼", "인삼", "ginseng"], level: "warn", badge: "의사 확인",
+      desc: "자궁 수축·혈압 변동 우려 등 연구가 엇갈려 임신 중엔 담당 의사 확인 후 복용을 권해요.", src: "MedlinePlus · 식약처" },
+    { name: "로얄젤리", keys: ["로얄젤리", "royal jelly"], level: "warn", badge: "근거 부족",
+      desc: "임신 중 안전성 임상 자료가 충분하지 않아요. 알레르기 체질은 특히 주의하세요.", src: "MedlinePlus" },
+    { name: "에키네시아", keys: ["에키네시아", "echinacea"], level: "warn", badge: "의사 확인",
+      desc: "면역 자극 허브로 임신 중 장기 복용 근거가 부족해요.", src: "NIH NCCIH" },
+    { name: "L. reuteri PTA 6475 (가스트러스)", keys: ["6475", "gastrus", "가스트러스"], level: "warn", badge: "의사 확인",
+      desc: "위장·가스용 균주이며 제품 자체의 임산부 직접 임상 자료는 부족해요. 병용 시 산부인과 확인을 권해요.", src: "NIH DSLD · BioGaia" },
+    { name: "글루콘산아연 / 아연 (Zinc)", keys: ["아연", "zinc"], level: "warn", badge: "중복 체크",
+      desc: "임산부 필수 미네랄이지만 종합비타민과 겹쳐 상한량(40mg/일) 넘기지 않는지 확인하세요.", src: "NIH · 한국인 영양소 섭취기준" },
+    { name: "카페인", keys: ["카페인", "caffeine", "과라나", "녹차추출물"], level: "warn", badge: "용량 제한",
+      desc: "하루 200~300mg 이하로 제한하는 게 일반적이에요. 커피·차·에너지 보충제와 합산해 체크하세요.", src: "식약처 · ACOG" },
+    { name: "당알코올 (이소말트·자일리톨·D-소비톨)", keys: ["이소말트", "isomalt", "자일리톨", "xylitol", "소비톨", "sorbitol", "말티톨", "에리스리톨"], level: "warn", badge: "과량 주의",
+      desc: "무설탕 감미료로 안전성은 무난하지만, 합계 비율이 높으면 복부 팽만·가스·설사를 유발할 수 있어요.", src: "식약처" },
+    { name: "우유 / 대두 알레르기 유발 물질", keys: ["우유", "대두", "milk", "soy"], level: "info", badge: "알레르기 참고",
+      desc: "유당·우유·대두 알레르기가 있다면 주의하세요.", src: "식품표시기준" },
+    { name: "L. reuteri DSM 17938 + PTA 5289 (프로덴티스)", keys: ["17938", "5289", "prodentis", "프로덴티스"], level: "safe", badge: "임상 근거 있음",
+      desc: "임산부 대상 RCT 임상이 있는 대표 구강·잇몸 유산균 조합이에요. 다만 최종 제품 라벨은 병원과 확인하세요.", src: "BioGaia · PubMed" },
+    { name: "BLIS M18", keys: ["m18", "blis", "salivarius"], level: "safe", badge: "무난",
+      desc: "원료사 공식 Pregnancy Safe 표기 구강유산균이에요.", src: "BLIS Technologies" },
+    { name: "Lacticaseibacillus rhamnosus", keys: ["rhamnosus", "람노서스", "lgg"], level: "safe", badge: "무난",
+      desc: "임산부·영유아 연구가 풍부하고 일반적으로 무난하게 쓰이는 유산균이에요.", src: "NIH · PubMed" },
+    { name: "엽산 (Folic Acid / 메틸엽산)", keys: ["엽산", "folic", "folate", "메틸엽산"], level: "safe", badge: "권장",
+      desc: "임신 초기 신경관 결손 예방 필수 영양소예요. 중복 복용으로 1,000mcg 넘는지 정도만 확인하세요.", src: "NIH · 보건복지부" },
+    { name: "철분 / 비타민D / 칼슘", keys: ["철분", "iron", "비타민d", "vitamin d", "칼슘", "calcium"], level: "safe", badge: "무난·권장",
+      desc: "임산부에게 흔히 권장되는 기초 영양소예요. 철분과 칼슘은 흡수 간섭 때문에 시간대를 나눠 먹는 게 좋아요.", src: "보건복지부" },
+    { name: "오메가3 (EPA / DHA)", keys: ["오메가3", "omega", "dha", "epa"], level: "safe", badge: "권장",
+      desc: "태아 두뇌·시각 발달에 도움 돼요. 막달(출산 직전)엔 담당 의사 지시에 따라 중단 여부를 확인하세요.", src: "ACOG · 식약처" },
+    { name: "천연 페퍼민트향 / 멘톨 / 스테아린산", keys: ["페퍼민트", "멘톨", "스테아린산", "peppermint", "menthol", "결정셀룰로스"], level: "safe", badge: "부형제·무난",
+      desc: "정제(로젠지) 형태 유지와 향을 위한 일반 식품 부원료예요.", src: "NIH DSLD" }
+  ];
+
+  const PRESETS = {
+    prodentis: "이소말트, 자일리톨, Lactobacillus reuteri DSM 17938, ATCC PTA 5289, 천연 페퍼민트향, 천연 멘톨향, 스테아린산칼슘",
+    oratics: "자일리톨, Weissella cibaria CMU(오라틱스), 스테아린산마그네슘, 페퍼민트향",
+    propolis: "이소말트, 자일리톨, D-소비톨, Lacticaseibacillus rhamnosus, 프로폴리스추출물분말, 우유, 대두 함유",
+    gastrus: "이소말트, 자일리톨, Lactobacillus reuteri DSM 17938, ATCC PTA 6475, 만다린향"
+  };
+
+  const $ = id => document.getElementById(id);
+
+  // Tabs
+  $("mainTabs").querySelectorAll(".tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const t = btn.dataset.tab;
+      $("mainTabs").querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b === btn));
+      document.querySelectorAll(".pane").forEach(p => p.classList.toggle("active", p.id === `pane-${t}`));
+    });
+  });
+
+  // Analyze
+  function renderAnalysis(raw) {
+    const text = (raw || "").trim().toLowerCase();
+    if (!text) { $("resultCard").style.display = "none"; return; }
+    const hits = DB.filter(item => item.keys.some(k => text.includes(k.toLowerCase())));
+    const avoids = hits.filter(h => h.level === "avoid");
+    const warns = hits.filter(h => h.level === "warn");
+    const safes = hits.filter(h => h.level === "safe");
+    const infos = hits.filter(h => h.level === "info");
+
+    $("resultCard").style.display = "block";
+    $("cntAvoid").textContent = avoids.length;
+    $("cntWarn").textContent = warns.length;
+    $("cntSafe").textContent = safes.length;
+
+    const vb = $("verdictBox");
+    if (hits.length === 0) {
+      vb.className = "verdict-box warn";
+      $("verdictTitle").textContent = "사전에 없는 성분만 있어요";
+      $("verdictDesc").textContent = "아래 '사진으로 검사 요청하기'로 뒷면 사진을 보내 주시면 정밀 확인해 드릴게요.";
+      $("resultList").innerHTML = "";
+      return;
+    }
+    if (avoids.length > 0) {
+      vb.className = "verdict-box avoid";
+      $("verdictTitle").textContent = "피하는 쪽이 안전해요";
+      $("verdictDesc").textContent = `피하기 권장 성분 ${avoids.length}개가 들어 있어요. 복용 전 담당 산부인과에 꼭 보여 주세요.`;
+    } else if (warns.length > 0) {
+      vb.className = "verdict-box warn";
+      $("verdictTitle").textContent = "용량·중복·의사 확인 필요";
+      $("verdictDesc").textContent = `주의 성분 ${warns.length}개가 감지됐어요. 현재 먹는 종합비타민과 겹치지 않는지 체크하세요.`;
+    } else {
+      vb.className = "verdict-box safe";
+      $("verdictTitle").textContent = "감지된 성분은 대체로 무난해요";
+      $("verdictDesc").textContent = "피하기 권장 성분은 보이지 않았어요. 사전에 없는 부원료는 라벨로 한 번 더 확인하세요.";
+    }
+
+    const ordered = [...avoids, ...warns, ...infos, ...safes];
+    $("resultList").innerHTML = ordered.map(h => `
+      <div class="ing-item">
+        <div class="ing-head">
+          <span class="ing-name">${h.name}</span>
+          <span class="badge ${h.level}">${h.badge}</span>
+        </div>
+        <div class="ing-desc">${h.desc}</div>
+        <div class="ing-src">근거: ${h.src}</div>
+      </div>
+    `).join("");
+  }
+
+  $("analyzeBtn").addEventListener("click", () => renderAnalysis($("ingInput").value));
+  $("clearBtn").addEventListener("click", () => {
+    $("ingInput").value = "";
+    $("resultCard").style.display = "none";
+  });
+  document.querySelectorAll("[data-preset]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const txt = PRESETS[btn.dataset.preset] || "";
+      $("ingInput").value = txt;
+      renderAnalysis(txt);
+    });
+  });
+
+  // Dictionary
+  let dictLvl = "all";
+  function renderDict() {
+    const q = ($("dictSearch").value || "").trim().toLowerCase();
+    const list = DB.filter(item => {
+      if (dictLvl !== "all" && item.level !== dictLvl) return false;
+      if (!q) return true;
+      return item.name.toLowerCase().includes(q) || item.desc.toLowerCase().includes(q) || item.keys.some(k => k.toLowerCase().includes(q));
+    });
+    $("dictList").innerHTML = list.length ? list.map(h => `
+      <div class="ing-item">
+        <div class="ing-head">
+          <span class="ing-name">${h.name}</span>
+          <span class="badge ${h.level}">${h.badge}</span>
+        </div>
+        <div class="ing-desc">${h.desc}</div>
+        <div class="ing-src">근거: ${h.src}</div>
+      </div>
+    `).join("") : `<div style="text-align:center;color:var(--faint);padding:20px;font-size:13px;">검색 결과가 없어요.</div>`;
+  }
+  $("dictSearch").addEventListener("input", renderDict);
+  $("dictFilter").querySelectorAll(".chip").forEach(btn => {
+    btn.addEventListener("click", () => {
+      dictLvl = btn.dataset.lvl;
+      $("dictFilter").querySelectorAll(".chip").forEach(b => b.classList.toggle("active", b === btn));
+      renderDict();
+    });
+  });
+  renderDict();
+
+  // Log (individual localStorage keys per item)
+  const LOG_PREFIX = "momlog_item_";
+  function loadLogs() {
+    const out = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(LOG_PREFIX)) {
+        try { out.push({ key: k, ...JSON.parse(localStorage.getItem(k)) }); } catch (_) {}
+      }
+    }
+    return out.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+  }
+  function renderLogs() {
+    const logs = loadLogs();
+    $("logList").innerHTML = logs.length ? logs.map(it => `
+      <div class="log-item">
+        <div>
+          <div class="name">${it.name}</div>
+          <div class="note">${it.note || "등록됨"}</div>
+        </div>
+        <button type="button" class="del-btn" data-key="${it.key}">삭제</button>
+      </div>
+    `).join("") : `<div style="text-align:center;color:var(--faint);padding:20px;font-size:13px;">아직 등록된 영양제가 없어요.</div>`;
+    $("logList").querySelectorAll(".del-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        localStorage.removeItem(btn.dataset.key);
+        renderLogs();
+      });
+    });
+  }
+  $("logForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const name = $("logName").value.trim();
+    if (!name) return;
+    const id = LOG_PREFIX + Date.now();
+    const today = new Date().toISOString().slice(0, 10);
+    localStorage.setItem(id, JSON.stringify({ name, note: `${today} 추가`, addedAt: Date.now() }));
+    $("logName").value = "";
+    renderLogs();
+  });
+  renderLogs();
+})();
+</script>
+</body>
+</html>
